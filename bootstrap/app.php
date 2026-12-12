@@ -6,12 +6,31 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
+use League\Flysystem\PathTraversalDetected;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+        then: function () {
+            // Sajikan file upload (foto menu/logo) bila symlink public/storage tidak tersedia,
+            // mis. di Wasmer Edge yang menyimpan upload di volume. Di Apache/Docker file statis
+            // dilayani langsung sehingga route ini tidak terpanggil. Tanpa middleware sesi.
+            Route::get('storage/{path}', function (string $path) {
+                $disk = Storage::disk('public');
+
+                try {
+                    abort_unless($disk->exists($path), 404);
+                } catch (PathTraversalDetected) {
+                    abort(404);
+                }
+
+                return $disk->response($path, headers: ['Cache-Control' => 'public, max-age=604800']);
+            })->where('path', '.*')->name('storage.public');
+        },
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

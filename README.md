@@ -54,47 +54,84 @@ docker compose up -d --build
   (jalankan di Git Bash/CMD; di PowerShell 5 hasil `>` jadi UTF-16).
 - Hapus semua data (DB + upload): `docker compose down -v`.
 
-## Deploy ke Cloudflare (Cloudflare Tunnel)
+## Deploy ke Cloudflare (Quick Tunnel, tanpa domain)
 
-Cloudflare tidak menjalankan PHP + MySQL secara langsung. Aplikasi tetap berjalan di mesin sendiri
-(VPS, server kampus, atau laptop yang menyala), lalu **Cloudflare Tunnel** menghubungkannya ke domain kamu
-dengan HTTPS. Tidak perlu IP publik atau membuka port; webhook Midtrans juga jadi bisa diterima.
+Cloudflare Workers tidak bisa menjalankan PHP + MySQL. Aplikasi tetap berjalan di komputer sendiri
+(laptop atau VPS) dengan Docker, lalu **Cloudflare Quick Tunnel** memberinya alamat publik HTTPS
+`https://<acak>.trycloudflare.com`. Gratis, tanpa domain, tanpa akun Cloudflare, tanpa membuka port.
 
-**Syarat:** akun Cloudflare dan domain yang DNS-nya sudah dikelola Cloudflare.
-
-1. **Buat tunnel.** Cloudflare Dashboard → *Zero Trust* → *Networks* → *Tunnels* → *Create a tunnel* →
-   pilih **Cloudflared**, beri nama (mis. `pesanyuk`). Salin **token** dari perintah instalasi yang ditampilkan
-   (string panjang setelah `--token`). Lewati langkah instalasi; cloudflared sudah ada di compose.
-2. **Atur public hostname** di tunnel tersebut:
-   *Subdomain* `pesanyuk`, *Domain* `domainmu.com`, *Service* **HTTP** dengan URL **`app:80`**.
-3. **Siapkan server:** pasang Docker, clone repo ini, lalu buat `.env` dari `.env.example` dan isi:
+1. Siapkan `.env` (salin dari `.env.example`), lalu isi minimal:
    ```env
-   APP_KEY=base64:...                     # php artisan key:generate --show
-   APP_URL=https://pesanyuk.domainmu.com
-   CLOUDFLARE_TUNNEL_TOKEN=eyJ...
+   APP_KEY=base64:...                 # php artisan key:generate --show
    DOCKER_DB_PASSWORD=<password-kuat>
    DOCKER_DB_ROOT_PASSWORD=<password-kuat-lain>
    MIDTRANS_SERVER_KEY=...
    MIDTRANS_CLIENT_KEY=...
-   AUTO_SEED=true                         # opsional: isi data demo saat pertama jalan
+   AUTO_SEED=true                     # opsional: isi data demo saat database masih kosong
    ```
    `APP_ENV=production`, `APP_DEBUG=false`, dan cookie HTTPS-only dipaksa oleh `docker-compose.prod.yml`.
-4. **Jalankan:**
+2. Jalankan:
    ```bash
    docker compose -f docker-compose.prod.yml up -d --build
-   docker compose -f docker-compose.prod.yml ps        # semua harus "running"/"healthy"
    ```
-5. **Midtrans:** isi *Payment Notification URL* dengan `https://pesanyuk.domainmu.com/midtrans/notification`.
-   Kalau webhook tidak masuk, cek *Security → Events* di Cloudflare; matikan *Bot Fight Mode*
-   atau buat aturan *skip* untuk path `/midtrans/notification`.
+3. Ambil alamat publiknya (tunggu ±1 menit sampai `app` berstatus *healthy*):
+   ```bash
+   docker compose -f docker-compose.prod.yml logs cloudflared | grep trycloudflare.com
+   ```
+
+Yang perlu diketahui:
+- **Situs hanya hidup selama komputernya menyala** dan Docker berjalan.
+- **Alamat berubah** setiap `cloudflared` di-restart (termasuk setelah reboot). Data tidak hilang;
+  cukup bagikan alamat yang baru. Restart aplikasi tanpa mengganti alamat:
+  `docker compose -f docker-compose.prod.yml up -d --build --no-deps app scheduler`.
+- **Midtrans tidak perlu diatur ulang.** Saat membuat transaksi, aplikasi mengirim header
+  `X-Override-Notification` berisi alamat webhook yang sedang aktif, jadi *Notification URL* di dashboard boleh dikosongkan.
+- Quick Tunnel ditujukan untuk uji coba/demo (tanpa jaminan uptime). Untuk alamat tetap, butuh domain di
+  Cloudflare dan *named tunnel*; caranya tertulis di komentar `docker-compose.prod.yml`.
+- `AUTO_SEED=true` membuat akun demo berpassword `password`, termasuk super admin, dan situs ini publik.
+- Database tidak dibuka ke luar dan tidak ada phpMyAdmin. Akses lewat
+  `docker compose -f docker-compose.prod.yml exec db mysql -u root -p`.
+- Backup: `docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" pesanyuk' > backup.sql`.
+
+## Deploy ke Wasmer Edge (gratis, alamat tetap)
+
+Wasmer Edge menjalankan PHP langsung (WebAssembly) dan menyediakan database MySQL, jadi situs tetap hidup
+tanpa laptop menyala, di alamat seperti `https://pesanyuk-<username>.wasmer.app`. Konfigurasinya ada di folder `wasmer/`.
+
+1. **Pasang Wasmer CLI** (PowerShell), tutup-buka terminal, lalu login:
+   ```powershell
+   iwr https://win.wasmer.io -useb | iex
+   wasmer login
+   ```
+2. **Isi `owner`** di `wasmer/app.yaml` dengan username Wasmer kamu (ubah juga `name` kalau mau).
+3. **Deploy** dari Git Bash di root repo:
+   ```bash
+   bash wasmer/deploy.sh
+   ```
+   Skrip ini membuat folder `.wasmer-build/` berisi salinan bersih aplikasi (tanpa `.env`, tanpa paket dev),
+   lalu menjalankan `wasmer deploy`. Saat deploy pertama Wasmer membuat database MySQL dan volume untuk foto,
+   lalu job `setup-database` menjalankan migrate + seeder (sekali saja, selama `AUTO_SEED: "true"`).
+4. **Simpan rahasia** sebagai secret (sekali saja), lalu deploy ulang:
+   ```bash
+   cd .wasmer-build
+   wasmer app secrets create APP_KEY "base64:..."        # dari: php artisan key:generate --show
+   wasmer app secrets create MIDTRANS_SERVER_KEY "SB-Mid-server-..."
+   wasmer app secrets create MIDTRANS_CLIENT_KEY "SB-Mid-client-..."
+   cd ..
+   bash wasmer/deploy.sh
+   ```
 
 Catatan:
-- `AUTO_SEED=true` membuat akun demo berpassword `password`, termasuk super admin. Ganti passwordnya
-  atau jangan aktifkan seed jika situs dibuka untuk umum.
-- Versi produksi tidak membuka port MySQL dan tidak memakai phpMyAdmin. Akses database lewat
-  `docker compose -f docker-compose.prod.yml exec db mysql -u root -p`.
-- Update kode: `git pull` lalu `docker compose -f docker-compose.prod.yml up -d --build`.
-- Backup: `docker compose -f docker-compose.prod.yml exec -T db sh -c 'mysqldump -u root -p"$MYSQL_ROOT_PASSWORD" pesanyuk' > backup.sql`.
+- Wasmer menyediakan PHP 8.3, karena itu `composer.json` dikunci ke `platform.php = 8.3.0` (Symfony 7.4).
+- Webhook Midtrans otomatis diarahkan ke alamat situs (header `X-Override-Notification`), tidak perlu diatur di dashboard.
+- Foto upload disimpan di volume `/data` dan disajikan lewat route `/storage/{path}`.
+- Scheduler tidak dipasang (cron job Wasmer kemungkinan fitur berbayar). Pembatalan transaksi kedaluwarsa
+  tetap berjalan lewat polling notifikasi.
+- Data demo membuat akun admin berpassword `password`. Setelah seed pertama, ganti passwordnya atau set
+  `AUTO_SEED: "false"` di `wasmer/app.yaml`.
+- Kalau ada yang gagal, cek log aplikasi dan job di dashboard Wasmer. Bagian yang belum teruji di Wasmer sungguhan:
+  job `setup-database`, volume `/data`, dan koneksi keluar ke API Midtrans.
+- Untuk mengecek hasil build tanpa deploy: `bash wasmer/deploy.sh --build-only`.
 
 ## Akun demo
 

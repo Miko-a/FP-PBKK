@@ -1,14 +1,15 @@
-# PesanYuk - Docker Compose untuk PRODUKSI lewat Cloudflare Tunnel
+# PesanYuk - Docker Compose untuk PRODUKSI lewat Cloudflare Quick Tunnel
 #
 #   docker compose -f docker-compose.prod.yml up -d --build
+#   docker compose -f docker-compose.prod.yml logs cloudflared | grep trycloudflare.com
 #
-# Tidak ada port yang dibuka ke internet: semua trafik masuk lewat container
-# `cloudflared` (Cloudflare Tunnel) yang meneruskan ke http://app:80.
-# HTTPS ditangani Cloudflare.
+# Tidak perlu domain maupun akun Cloudflare. Container `cloudflared` membuat alamat
+# https://<acak>.trycloudflare.com yang meneruskan ke http://app:80 (HTTPS ditangani Cloudflare).
+# Alamat itu BERUBAH setiap kali cloudflared di-restart (termasuk saat komputer reboot).
+# Tidak ada port yang dibuka ke internet.
 #
 # Wajib diisi di .env (compose akan menolak jalan kalau kosong):
-#   APP_KEY, APP_URL (https://domain-kamu), CLOUDFLARE_TUNNEL_TOKEN,
-#   DOCKER_DB_PASSWORD, DOCKER_DB_ROOT_PASSWORD
+#   APP_KEY, DOCKER_DB_PASSWORD, DOCKER_DB_ROOT_PASSWORD
 
 name: pesanyuk-prod
 
@@ -16,7 +17,10 @@ x-app-env: &app-env
   APP_ENV: production
   APP_DEBUG: "false"
   APP_KEY: ${APP_KEY:?Isi APP_KEY di .env}
-  APP_URL: ${APP_URL:?Isi APP_URL di .env, contoh https://pesanyuk.domainmu.com}
+  # Link di halaman dibuat dari alamat yang sedang diakses, jadi APP_URL tidak harus sama
+  # dengan alamat tunnel. Isi kalau nanti memakai domain tetap.
+  APP_URL: ${APP_URL_PROD:-https://localhost}
+  FILESYSTEM_PUBLIC_URL: /storage
   LOG_LEVEL: ${LOG_LEVEL:-warning}
   SESSION_SECURE_COOKIE: "true"
   DB_CONNECTION: mysql
@@ -82,12 +86,15 @@ services:
       retries: 20
       start_period: 30s
 
+  # Quick Tunnel: alamat https://<acak>.trycloudflare.com, lihat lewat `logs cloudflared`.
+  # Kalau nanti punya domain di Cloudflare (named tunnel), ganti menjadi:
+  #   command: ["tunnel", "--no-autoupdate", "run"]
+  #   environment:
+  #     TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN}
   cloudflared:
     image: cloudflare/cloudflared:latest
     restart: unless-stopped
-    command: ["tunnel", "--no-autoupdate", "run"]
-    environment:
-      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Isi CLOUDFLARE_TUNNEL_TOKEN di .env}
+    command: ["tunnel", "--no-autoupdate", "--url", "http://app:80"]
     depends_on:
       app:
         condition: service_healthy

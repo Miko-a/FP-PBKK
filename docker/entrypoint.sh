@@ -37,16 +37,8 @@ if [ "$1" = "apache2-foreground" ]; then
         [ -f "$DB_FILE" ] || { touch "$DB_FILE"; chown www-data:www-data "$DB_FILE"; }
     fi
 
-    php artisan migrate --force
-
-    # Seed data demo sekali saja: hanya jika tabel users masih kosong.
-    if [ "${AUTO_SEED:-false}" = "true" ]; then
-        USERS="$(php artisan tinker --execute='echo \Illuminate\Support\Facades\DB::table("users")->count();' 2>/dev/null | tail -n 1)"
-        if [ "$USERS" = "0" ]; then
-            echo "[entrypoint] Database kosong, menjalankan seeder ..."
-            php artisan db:seed --force
-        fi
-    fi
+    # Migrate + seed data demo sekali saja jika AUTO_SEED=true (lihat routes/console.php)
+    php artisan app:setup-database
 
     php artisan optimize:clear
     php artisan optimize

@@ -35,3 +35,5 @@ database/*.sqlite
 docker-compose*.yml
 Dockerfile
 *.log
+.wasmer-build
+wasmer

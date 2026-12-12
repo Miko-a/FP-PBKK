@@ -33,15 +33,19 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Dimatikan: URL /storage dipakai untuk foto publik (lihat route storage.public
+            // di bootstrap/app.php). Aplikasi tidak memakai URL bertanda tangan disk ini.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],
 
         'public' => [
             'driver' => 'local',
-            'root' => storage_path('app/public'),
-            'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
+            // Di Wasmer Edge diarahkan ke volume persisten lewat FILESYSTEM_PUBLIC_ROOT.
+            'root' => env('FILESYSTEM_PUBLIC_ROOT', storage_path('app/public')),
+            // Default relatif ('/storage') supaya foto tetap tampil walau alamat situs berubah (mis. tunnel).
+            'url' => env('FILESYSTEM_PUBLIC_URL', '/storage'),
             'visibility' => 'public',
             'throw' => false,
             'report' => false,

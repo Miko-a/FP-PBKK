@@ -1,0 +1,62 @@
+# Konfigurasi aplikasi Wasmer Edge. Referensi: https://docs.wasmer.io/edge/configuration
+# Disalin ke .wasmer-build/ oleh wasmer/deploy.sh, lalu disalin balik setelah deploy
+# (CLI Wasmer bisa menambahkan app_id di sini; biarkan saja).
+kind: wasmer.io/App.v0
+# GANTI dengan username Wasmer kamu, dan nama app (huruf kecil, angka, tanda minus).
+owner: GANTI_USERNAME_WASMER
+name: pesanyuk
+package: .
+
+# Nilai rahasia JANGAN ditulis di sini. Simpan sebagai secret (lihat README):
+#   APP_KEY, MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY
+env:
+  APP_NAME: PesanYuk
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_LOCALE: id
+  APP_FALLBACK_LOCALE: en
+  APP_FAKER_LOCALE: id_ID
+  # Database MySQL dari Wasmer (DB_HOST, DB_PORT, DB_NAME, DB_USERNAME, DB_PASSWORD diisi otomatis)
+  DB_CONNECTION: mysql
+  SESSION_DRIVER: database
+  SESSION_SECURE_COOKIE: "true"
+  CACHE_STORE: database
+  QUEUE_CONNECTION: sync
+  LOG_CHANNEL: stderr
+  # Folder aplikasi bisa read-only: simpan view hasil kompilasi di /tmp
+  VIEW_COMPILED_PATH: /tmp
+  # Foto upload disimpan di volume persisten, disajikan lewat route /storage/{path}
+  FILESYSTEM_DISK: public
+  FILESYSTEM_PUBLIC_ROOT: /data/public
+  FILESYSTEM_PUBLIC_URL: /storage
+  MIDTRANS_IS_PRODUCTION: "false"
+  # true = isi data demo saat database masih kosong. Akun demo berpassword "password",
+  # termasuk super admin admin@pesanyuk.test -- ganti passwordnya setelah situs jalan.
+  AUTO_SEED: "true"
+
+capabilities:
+  database:
+    engine: mysql
+
+volumes:
+  - name: uploads
+    mount: /data
+
+# Database & volume Wasmer hanya tersedia di satu region (Roubaix, Prancis).
+locality:
+  regions:
+    - fr-roub1
+
+# Server bawaan PHP melayani satu request per instance; Wasmer menambah instance sesuai beban.
+scaling:
+  mode: single_concurrency
+
+jobs:
+  # Setiap selesai deploy: migrate + seed sekali (lihat app:setup-database di routes/console.php)
+  - name: setup-database
+    trigger: post-deployment
+    timeout: 5m
+    action:
+      execute:
+        command: php
+        cli_args: ["/app/artisan", "app:setup-database"]

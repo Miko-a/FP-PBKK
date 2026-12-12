@@ -1,0 +1,19 @@
+# Paket Wasmer Edge: menjalankan Laravel dengan server bawaan PHP (WASIX).
+# Berdasarkan https://docs.wasmer.io/edge/guides/laravel
+# File ini disalin ke .wasmer-build/ oleh wasmer/deploy.sh; jangan jalankan `wasmer deploy` dari root repo.
+[dependencies]
+# Wasmer saat ini menyediakan PHP 8.3; composer.json dikunci ke platform PHP 8.3 agar dependency cocok.
+"php/php" = "^8.3.403"
+
+[fs]
+"/app/" = "."
+"/php-config/" = "php-config"
+
+[[command]]
+name = "run"
+module = "php/php:php"
+runner = "wasi"
+
+[command.annotations.wasi]
+main-args = ["-t", "/app/public", "-S", "localhost:8080"]
+env = ["PHPRC=/php-config/"]
