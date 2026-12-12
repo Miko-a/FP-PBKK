@@ -19,6 +19,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(append: [EnsureUserIsActive::class]);
 
+        // Aplikasi berjalan di belakang proxy (Cloudflare Tunnel / reverse proxy):
+        // percayai header X-Forwarded-* agar URL & redirect memakai https.
+        $middleware->trustProxies(at: '*');
+
         // Webhook Midtrans dikirim dari server Midtrans, tanpa token CSRF (NFR-01).
         $middleware->preventRequestForgery(except: ['midtrans/notification']);
 

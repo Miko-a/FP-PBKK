@@ -1,0 +1,97 @@
+# PesanYuk - Docker Compose untuk PRODUKSI lewat Cloudflare Tunnel
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# Tidak ada port yang dibuka ke internet: semua trafik masuk lewat container
+# `cloudflared` (Cloudflare Tunnel) yang meneruskan ke http://app:80.
+# HTTPS ditangani Cloudflare.
+#
+# Wajib diisi di .env (compose akan menolak jalan kalau kosong):
+#   APP_KEY, APP_URL (https://domain-kamu), CLOUDFLARE_TUNNEL_TOKEN,
+#   DOCKER_DB_PASSWORD, DOCKER_DB_ROOT_PASSWORD
+
+name: pesanyuk-prod
+
+x-app-env: &app-env
+  APP_ENV: production
+  APP_DEBUG: "false"
+  APP_KEY: ${APP_KEY:?Isi APP_KEY di .env}
+  APP_URL: ${APP_URL:?Isi APP_URL di .env, contoh https://pesanyuk.domainmu.com}
+  LOG_LEVEL: ${LOG_LEVEL:-warning}
+  SESSION_SECURE_COOKIE: "true"
+  DB_CONNECTION: mysql
+  DB_HOST: db
+  DB_PORT: 3306
+  DB_DATABASE: ${DOCKER_DB_DATABASE:-pesanyuk}
+  DB_USERNAME: ${DOCKER_DB_USERNAME:-pesanyuk}
+  DB_PASSWORD: ${DOCKER_DB_PASSWORD:?Isi DOCKER_DB_PASSWORD di .env}
+
+services:
+  app:
+    build: .
+    image: pesanyuk-app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *app-env
+      # true = isi data demo (termasuk akun admin berpassword "password") saat DB masih kosong
+      AUTO_SEED: ${AUTO_SEED:-false}
+    volumes:
+      - storage-app:/var/www/html/storage/app
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://localhost/up') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+
+  # Pembatalan otomatis transaksi kedaluwarsa (FR-16)
+  scheduler:
+    build: .
+    image: pesanyuk-app
+    restart: unless-stopped
+    user: www-data
+    env_file: .env
+    environment:
+      <<: *app-env
+    command: ["php", "artisan", "schedule:work"]
+    volumes:
+      - storage-app:/var/www/html/storage/app
+    depends_on:
+      app:
+        condition: service_healthy
+
+  db:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-pesanyuk}
+      MYSQL_USER: ${DOCKER_DB_USERNAME:-pesanyuk}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:?Isi DOCKER_DB_PASSWORD di .env}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:?Isi DOCKER_DB_ROOT_PASSWORD di .env}
+    # Sengaja tanpa `ports`: MySQL hanya bisa diakses dari dalam jaringan Docker.
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    command: ["tunnel", "--no-autoupdate", "run"]
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:?Isi CLOUDFLARE_TUNNEL_TOKEN di .env}
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  storage-app:
