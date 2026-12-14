@@ -15,7 +15,7 @@
 <a href="{{ route('orders.index') }}" class="section-link mb-2"><i class="bi bi-arrow-left" aria-hidden="true"></i> Pesanan saya</a>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-md-7">
         <div class="card mb-3">
             <div class="card-body p-4">
                 <div class="d-flex flex-wrap justify-content-between gap-2 mb-4">
@@ -51,7 +51,7 @@
         @endif
     </div>
 
-    <div class="col-lg-5">
+    <div class="col-md-5">
         <div class="card mb-3">
             <div class="card-body p-4">
                 <h2 class="h4">Detail pesanan</h2>

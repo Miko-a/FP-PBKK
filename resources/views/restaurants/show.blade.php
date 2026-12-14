@@ -8,9 +8,9 @@
 
 <section class="resto-hero mb-4">
     <div class="cover" @if($restaurant->logoUrl()) style="background-image: linear-gradient(180deg, rgba(42,27,16,.05), rgba(42,27,16,.35)), url('{{ $restaurant->logoUrl() }}')" @endif></div>
-    <div class="body d-flex flex-column flex-md-row gap-3 align-items-md-end">
+    <div class="body d-flex flex-column flex-md-row gap-3 gap-md-4 align-items-md-start">
         <x-thumb :src="$restaurant->logoUrl()" :name="$restaurant->name" :icon="$menus->keys()->isNotEmpty() ? $menus->first()->first()->category->iconKey() : 'store'" size="xl" style="border: 4px solid #fff" />
-        <div class="flex-grow-1">
+        <div class="flex-grow-1 resto-info">
             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
                 <h1 class="h2 mb-0">{{ $restaurant->name }}</h1>
                 <span class="chip {{ $restaurant->is_open ? '' : 'closed' }}"><span class="dot"></span>{{ $restaurant->is_open ? 'Buka' : 'Tutup' }}</span>
@@ -38,7 +38,7 @@
 @endif
 
 <div class="row g-4">
-    <div class="col-lg-8">
+    <div class="col-md-7 col-lg-8">
         @forelse ($menus as $category => $items)
             <section class="card mb-3" id="kat-{{ \Illuminate\Support\Str::slug($category) }}" aria-labelledby="h-{{ \Illuminate\Support\Str::slug($category) }}">
                 <div class="card-body">
@@ -94,7 +94,7 @@
         @endforelse
     </div>
 
-    <aside class="col-lg-4">
+    <aside class="col-md-5 col-lg-4">
         <div class="card sticky-summary">
             <div class="card-body">
                 <h2 class="h4 mb-3">Ulasan pembeli</h2>

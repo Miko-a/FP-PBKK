@@ -2,10 +2,7 @@
 @section('title', 'Daftar penjual')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-lg-8">
-        <div class="card shadow-sm">
-            <div class="card-body p-4">
+<x-auth-shell>
                 <h1 class="h2 mb-1">Daftarkan restoran Anda</h1>
                 <p class="text-muted mb-3">Isi data akun dan profil restoran. Restoran baru tampil di katalog setelah <strong>disetujui super admin</strong>.</p>
                 <ol class="small text-muted ps-3 mb-4">
@@ -21,8 +18,5 @@
                     @include('seller.restaurant._fields', ['restaurant' => null])
                     <button class="btn btn-primary w-100 mt-4">Daftar &amp; ajukan restoran</button>
                 </form>
-            </div>
-        </div>
-    </div>
-</div>
+            </x-auth-shell>
 @endsection

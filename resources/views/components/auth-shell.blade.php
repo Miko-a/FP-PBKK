@@ -1,17 +1,20 @@
-{{-- Bingkai halaman auth: form di kiri, ilustrasi di kanan (desktop). Param: $width (kolom lg) --}}
-<div class="row justify-content-center">
-    <div class="col-xl-10">
-        <div class="card auth-card">
-            <div class="row g-0">
-                <div class="col-lg-6 p-4 p-md-5">
-                    {{ $slot }}
-                </div>
-                <div class="col-lg-6 auth-side d-none d-lg-flex flex-column justify-content-center p-5">
-                    <div class="eyebrow mb-2">{{ config('app.name') }}</div>
-                    <p class="h2 mb-4">Pesan dari banyak restoran, bayar sekali.</p>
-                    @include('partials.hero-art')
-                </div>
-            </div>
+{{-- Bingkai halaman auth: belah dua memenuhi layar. Form di kiri, ilustrasi di kanan (≥ 768px). --}}
+<div class="auth-split card">
+    <div class="auth-form">
+        <div class="auth-form-inner">
+            {{ $slot }}
+        </div>
+    </div>
+    <div class="auth-side d-none d-md-flex">
+        <div class="auth-side-inner">
+            <div class="eyebrow mb-2">{{ config('app.name') }}</div>
+            <p class="h2 mb-4">Pesan dari banyak restoran, bayar sekali.</p>
+            @include('partials.hero-art')
+            <ul class="auth-perks list-unstyled mt-4 mb-0">
+                <li><x-icon name="store" /> Menu dari banyak restoran dalam satu keranjang</li>
+                <li><x-icon name="shield" /> Bayar sekali lewat Midtrans (QRIS, e-wallet, VA)</li>
+                <li><x-icon name="bell" /> Pop-up otomatis saat pesanan siap</li>
+            </ul>
         </div>
     </div>
 </div>

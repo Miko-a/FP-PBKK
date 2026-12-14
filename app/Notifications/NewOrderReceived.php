@@ -23,7 +23,7 @@ class NewOrderReceived extends Notification
         return [
             'title' => 'Pesanan baru masuk',
             'message' => "{$o->number()} ({$type}) senilai ".rupiah($o->subtotal).'. Segera konfirmasi.',
-            'url' => route('seller.orders.index', absolute: false),
+            'url' => route('seller.orders.index'),
             'icon' => 'bag-check',
         ];
     }
