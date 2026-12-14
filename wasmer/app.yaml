@@ -2,15 +2,15 @@
 # Disalin ke .wasmer-build/ oleh wasmer/deploy.sh, lalu disalin balik setelah deploy
 # (CLI Wasmer bisa menambahkan app_id di sini; biarkan saja).
 kind: wasmer.io/App.v0
-# GANTI dengan username Wasmer kamu, dan nama app (huruf kecil, angka, tanda minus).
-owner: GANTI_USERNAME_WASMER
-name: pesanyuk
+# Username Wasmer dan nama app (huruf kecil, angka, tanda minus) -> https://fp-pbkk.wasmer.app
+owner: miko-a
+name: fp-pbkk
 package: .
 
 # Nilai rahasia JANGAN ditulis di sini. Simpan sebagai secret (lihat README):
 #   APP_KEY, MIDTRANS_SERVER_KEY, MIDTRANS_CLIENT_KEY
 env:
-  APP_NAME: PesanYuk
+  APP_NAME: PesanYuk  
   APP_ENV: production
   APP_DEBUG: "false"
   APP_LOCALE: id
@@ -33,6 +33,9 @@ env:
   # true = isi data demo saat database masih kosong. Akun demo berpassword "password",
   # termasuk super admin admin@pesanyuk.test -- ganti passwordnya setelah situs jalan.
   AUTO_SEED: "true"
+  # Token endpoint POST /_deploy/setup (dipanggil job di bawah). Bukan rahasia penting:
+  # endpoint itu hanya migrate (idempoten) dan seed bila database kosong.
+  SETUP_TOKEN: "954a052a077d25073aa22bce9f134899"
 
 capabilities:
   database:
@@ -52,11 +55,16 @@ scaling:
   mode: single_concurrency
 
 jobs:
-  # Setiap selesai deploy: migrate + seed sekali (lihat app:setup-database di routes/console.php)
+  # Setelah deploy: minta aplikasi web menjalankan migrate + seed sekali (app:setup-database).
+  # Lewat HTTP karena job `execute` Wasmer tidak mendapat env, secret, maupun kredensial database app.
   - name: setup-database
     trigger: post-deployment
     timeout: 5m
     action:
-      execute:
-        command: php
-        cli_args: ["/app/artisan", "app:setup-database"]
+      fetch:
+        path: /_deploy/setup?token=954a052a077d25073aa22bce9f134899
+        method: POST
+        timeout: 4m
+        expect:
+          status_codes: [200]
+app_id: da_KD4Iat7UkjML

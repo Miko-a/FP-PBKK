@@ -96,7 +96,7 @@ Yang perlu diketahui:
 ## Deploy ke Wasmer Edge (gratis, alamat tetap)
 
 Wasmer Edge menjalankan PHP langsung (WebAssembly) dan menyediakan database MySQL, jadi situs tetap hidup
-tanpa laptop menyala, di alamat seperti `https://pesanyuk-<username>.wasmer.app`. Konfigurasinya ada di folder `wasmer/`.
+tanpa laptop menyala, di alamat seperti `https://fp-pbkk.wasmer.app`. Konfigurasinya ada di folder `wasmer/`.
 
 1. **Pasang Wasmer CLI** (PowerShell), tutup-buka terminal, lalu login:
    ```powershell
@@ -104,13 +104,16 @@ tanpa laptop menyala, di alamat seperti `https://pesanyuk-<username>.wasmer.app`
    wasmer login
    ```
 2. **Isi `owner`** di `wasmer/app.yaml` dengan username Wasmer kamu (ubah juga `name` kalau mau).
-3. **Deploy** dari Git Bash di root repo:
-   ```bash
-   bash wasmer/deploy.sh
+3. **Deploy** dari root repo. Dari PowerShell (perintah `bash` biasa di PowerShell adalah WSL, bukan Git Bash):
+   ```powershell
+   & "C:\Program Files\Git\bin\bash.exe" wasmer/deploy.sh
    ```
+   Atau buka Git Bash lalu jalankan `bash wasmer/deploy.sh`.
    Skrip ini membuat folder `.wasmer-build/` berisi salinan bersih aplikasi (tanpa `.env`, tanpa paket dev),
-   lalu menjalankan `wasmer deploy`. Saat deploy pertama Wasmer membuat database MySQL dan volume untuk foto,
-   lalu job `setup-database` menjalankan migrate + seeder (sekali saja, selama `AUTO_SEED: "true"`).
+   lalu menjalankan `wasmer deploy`. Saat deploy pertama Wasmer membuat database MySQL dan volume untuk foto.
+   Setiap selesai deploy, job `setup-database` memanggil `POST /_deploy/setup` sehingga aplikasi menjalankan
+   migrate + seeder (seeder hanya saat database kosong dan `AUTO_SEED: "true"`). Lewat HTTP karena job Wasmer
+   tidak mendapat env, secret, maupun kredensial database milik app.
 4. **Simpan rahasia** sebagai secret (sekali saja), lalu deploy ulang:
    ```bash
    cd .wasmer-build
@@ -124,13 +127,14 @@ tanpa laptop menyala, di alamat seperti `https://pesanyuk-<username>.wasmer.app`
 Catatan:
 - Wasmer menyediakan PHP 8.3, karena itu `composer.json` dikunci ke `platform.php = 8.3.0` (Symfony 7.4).
 - Webhook Midtrans otomatis diarahkan ke alamat situs (header `X-Override-Notification`), tidak perlu diatur di dashboard.
-- Foto upload disimpan di volume `/data` dan disajikan lewat route `/storage/{path}`.
+- Foto upload disimpan di volume `/data` dan disajikan lewat route `/storage/{path}`. Server bawaan PHP di Wasmer
+  memakai `wasmer/router.php` agar URL yang bukan file statis (termasuk foto di volume) diteruskan ke Laravel.
 - Scheduler tidak dipasang (cron job Wasmer kemungkinan fitur berbayar). Pembatalan transaksi kedaluwarsa
   tetap berjalan lewat polling notifikasi.
 - Data demo membuat akun admin berpassword `password`. Setelah seed pertama, ganti passwordnya atau set
   `AUTO_SEED: "false"` di `wasmer/app.yaml`.
-- Kalau ada yang gagal, cek log aplikasi dan job di dashboard Wasmer. Bagian yang belum teruji di Wasmer sungguhan:
-  job `setup-database`, volume `/data`, dan koneksi keluar ke API Midtrans.
+- Log: `wasmer app logs miko-a/fp-pbkk --max 100` (atau dashboard Wasmer). Yang belum teruji di Wasmer sungguhan:
+  koneksi keluar ke API Midtrans.
 - Untuk mengecek hasil build tanpa deploy: `bash wasmer/deploy.sh --build-only`.
 
 ## Akun demo

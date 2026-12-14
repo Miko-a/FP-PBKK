@@ -15,6 +15,13 @@ BUILD_ONLY=false
 
 cd "$ROOT"
 
+# `bash` di PowerShell bisa berarti WSL (Linux) yang tidak melihat wasmer/php/composer Windows.
+if grep -qi microsoft /proc/version 2>/dev/null; then
+    echo "Skrip ini sedang berjalan di WSL, bukan Git Bash. Dari PowerShell jalankan:" >&2
+    echo "  & \"C:\\Program Files\\Git\\bin\\bash.exe\" wasmer/deploy.sh" >&2
+    exit 1
+fi
+
 if [ "$BUILD_ONLY" = false ] && ! command -v wasmer >/dev/null 2>&1; then
     echo "Wasmer CLI belum terpasang. Lihat https://docs.wasmer.io/install lalu jalankan 'wasmer login'." >&2
     exit 1
@@ -61,6 +68,7 @@ mkdir -p "$BUILD"/storage/app/public "$BUILD"/storage/app/private \
          "$BUILD"/storage/framework/views "$BUILD"/storage/logs "$BUILD"/bootstrap/cache
 
 cp wasmer/wasmer.toml wasmer/app.yaml "$BUILD"/
+cp wasmer/router.php "$BUILD"/wasmer-router.php
 mkdir -p "$BUILD"/php-config
 cp wasmer/php.ini "$BUILD"/php-config/php.ini
 

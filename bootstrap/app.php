@@ -6,6 +6,8 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 use League\Flysystem\PathTraversalDetected;
@@ -30,6 +32,29 @@ return Application::configure(basePath: dirname(__DIR__))
 
                 return $disk->response($path, headers: ['Cache-Control' => 'public, max-age=604800']);
             })->where('path', '.*')->name('storage.public');
+
+            // Dipanggil job post-deployment Wasmer Edge. Job Wasmer tidak mendapat env, secret,
+            // maupun kredensial database milik app, jadi migrate + seed dijalankan dari proses web.
+            // Aman dipanggil berulang: migrate idempoten, seed hanya jika tabel users kosong.
+            Route::post('_deploy/setup', function (Request $request) {
+                $token = (string) config('app.setup_token');
+                abort_if($token === '' || ! hash_equals($token, (string) $request->query('token')), 404);
+
+                @set_time_limit(300);
+
+                try {
+                    $exit = Artisan::call('app:setup-database');
+                    $output = Artisan::output();
+                } catch (Throwable $e) {
+                    report($e);
+                    $exit = 1;
+                    $output = get_class($e).': '.$e->getMessage();
+                }
+
+                Log::info('Deploy setup selesai', ['exit' => $exit, 'output' => $output]);
+
+                return response($output, $exit === 0 ? 200 : 500)->header('Content-Type', 'text/plain');
+            })->name('deploy.setup');
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
