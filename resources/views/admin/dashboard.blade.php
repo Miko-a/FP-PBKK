@@ -16,7 +16,7 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-md-7">
         <div class="card h-100"><div class="card-body">
             <div class="d-flex justify-content-between mb-2">
                 <h2 class="h6 fw-bold">Transaksi 7 hari terakhir</h2>
@@ -25,7 +25,7 @@
             @include('partials.chart', ['id' => 'adminChart', 'series' => $report['daily']])
         </div></div>
     </div>
-    <div class="col-lg-5">
+    <div class="col-md-5">
         <div class="card h-100"><div class="card-body">
             <h2 class="h6 fw-bold mb-3">Pendaftaran restoran baru</h2>
             @forelse ($pending as $restaurant)

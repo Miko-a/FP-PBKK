@@ -230,7 +230,8 @@ a, button, [role="button"], label[for] { cursor: pointer; }
 .menu-row { border-bottom: 1px dashed var(--py-border); padding: 1rem 0; scroll-margin-top: 96px; }
 .menu-row:last-child { border-bottom: 0; }
 .menu-row.is-soldout { opacity: .55; }
-.menu-tabs { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: thin; }
+.menu-tabs { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .25rem; scrollbar-width: none; }
+.menu-tabs::-webkit-scrollbar { display: none; }
 .menu-tabs a { white-space: nowrap; }
 
 /* ---------- Keranjang ---------- */
@@ -362,7 +363,6 @@ section[id], [id^="menu-"] { scroll-margin-top: 96px; }
     #toastStack { bottom: calc(64px + env(safe-area-inset-bottom)); left: 0; }
     #toastStack .toast { width: 100%; }
     .site-footer { border-radius: 22px 22px 0 0; }
-    .sticky-summary { position: static; }
     main { padding-top: 1rem !important; }
 }
 
@@ -427,3 +427,73 @@ section[id], [id^="menu-"] { scroll-margin-top: 96px; }
     .page-actions-stack > * { width: 100%; }
 }
 @media (max-width: 575.98px) { .report-table { font-size: .8rem; } .report-table > :not(caption) > * > * { padding: .5rem .35rem; } }
+
+/* =========================================================================
+   Lebar & landscape
+   ========================================================================= */
+/* Di bawah 1200px konten memakai seluruh lebar layar (tidak terkunci 540/720/960px di tengah) */
+/* Konten selalu memakai lebar layar (termasuk monitor 2560px); hanya padding tepi yang membesar */
+.container { max-width: none; padding-inline: clamp(1rem, 3.5vw, 5.75rem); }
+@media (max-width: 767.98px) { .sticky-summary { position: static; } }
+@media (min-width: 768px) and (max-width: 991.98px) {
+    .hero { padding: 2rem; }
+    .hero-title { font-size: clamp(2rem, 4.6vw, 2.8rem); }
+    .cat-strip { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .75rem .25rem; }
+    .cat-circle { width: 64px; height: 64px; }
+    .cat-tile .cat-name { font-size: .8rem; }
+    .cat-tile .cat-cta { display: none; }
+}
+
+/* HP landscape / layar pendek: hemat ruang vertikal */
+@media (orientation: landscape) and (max-height: 520px) {
+    .site-nav { position: relative; padding-block: .25rem !important; }
+    .brand-mark { width: 34px; height: 34px; }
+    main { padding-top: .75rem !important; }
+    .hero { padding: 1.25rem 1.5rem; margin-bottom: 1.5rem !important; }
+    .hero-title { font-size: clamp(1.7rem, 4vw, 2.3rem); margin: .25rem 0 .5rem; }
+    .hero-lead { margin-bottom: 1rem !important; font-size: .9rem; }
+    .hero-perks { margin-top: 1rem; }
+    .hero-art { max-height: 240px; width: auto; }
+    .resto-hero .cover { height: 110px; }
+    .sticky-summary { top: 12px; }
+    .bottom-nav { padding-top: .15rem; }
+    .bottom-nav a { min-height: 44px; flex-direction: row; gap: .4rem; font-size: .75rem; }
+    .bottom-nav a .bi { font-size: 1.1rem; }
+    .bottom-nav a.active::before { top: -3px; }
+    body { padding-bottom: calc(52px + env(safe-area-inset-bottom)); }
+    #toastStack { bottom: calc(50px + env(safe-area-inset-bottom)); }
+    .bottom-nav { padding-left: max(.25rem, env(safe-area-inset-left)); padding-right: max(.25rem, env(safe-area-inset-right)); }
+    .container { padding-left: max(clamp(1rem, 3.5vw, 2rem), env(safe-area-inset-left)); padding-right: max(clamp(1rem, 3.5vw, 2rem), env(safe-area-inset-right)); }
+}
+
+/* Info restoran selalu di bawah foto sampul (logo saja yang menumpang di tepi sampul) */
+@media (min-width: 768px) { .resto-hero .resto-info { padding-top: 64px; } }
+
+/* Layar lebar: grid kartu menambah kolom */
+@media (min-width: 1700px) { .wide-grid > [class*="col-"] { flex: 0 0 auto; width: 20%; } }
+@media (min-width: 2200px) { .wide-grid > [class*="col-"] { width: 16.6667%; } }
+
+/* Auth belah dua memenuhi layar */
+.auth-split { display: flex; flex-direction: row; overflow: hidden; border-radius: 28px; min-height: calc(100vh - 140px); }
+.auth-form { flex: 1 1 50%; display: flex; align-items: center; justify-content: center; padding: 2rem 1.25rem; }
+.auth-form-inner { width: 100%; max-width: 520px; }
+.auth-side { flex: 1 1 50%; align-items: center; justify-content: center; padding: 3rem; background: radial-gradient(120% 140% at 100% 0%, #f8d79f, #fbe6c4 45%, #fff6e8); }
+.auth-side-inner { width: 100%; max-width: 620px; }
+.auth-side .hero-art { max-width: 520px; }
+.auth-perks { display: grid; gap: .75rem; font-size: .92rem; font-weight: 500; }
+.auth-perks li { display: flex; align-items: center; gap: .65rem; }
+.auth-perks svg { width: 22px; height: 22px; color: var(--py-amber-ink); flex-shrink: 0; }
+@media (min-width: 992px) { .auth-form { padding: 3rem; } }
+@media (max-width: 767.98px) { .auth-split { min-height: 0; } }
+@media (orientation: landscape) and (max-height: 520px) { .auth-split { min-height: 0; } .auth-side .hero-art { max-height: 200px; } }
+
+/* Monitor besar (≥ 2200px): hero & teks sedikit lebih besar agar seimbang dengan lebar layar */
+@media (min-width: 2200px) {
+    :root { --bs-body-font-size: 1rem; }
+    .hero { padding: 4.5rem 5rem; }
+    .hero-title { font-size: 4.6rem; }
+    .hero-lead { font-size: 1.1rem; max-width: 40ch; }
+    .hero-art { max-width: 640px; }
+    .cat-circle { width: 92px; height: 92px; }
+    .cat-circle svg { width: 40px; height: 40px; }
+}

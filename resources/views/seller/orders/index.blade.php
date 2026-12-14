@@ -12,7 +12,7 @@
 
 <div class="row g-3">
 @forelse ($orders as $order)
-    <div class="col-md-6 col-xl-4">
+    <div class="col-md-6 col-xl-4 col-xxl-3">
         <div class="card h-100 {{ $order->status->value === 'menunggu_konfirmasi' ? 'border-warning border-2' : '' }}">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <strong>{{ $order->number() }}</strong>

@@ -19,7 +19,7 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-8">
+    <div class="col-md-7 col-lg-8">
         <div class="card h-100">
             <div class="card-body">
                 <div class="d-flex justify-content-between mb-2">
@@ -30,7 +30,7 @@
             </div>
         </div>
     </div>
-    <div class="col-lg-4">
+    <div class="col-md-5 col-lg-4">
         <div class="card h-100">
             <div class="card-body">
                 <h2 class="h6 fw-bold">Menu habis</h2>

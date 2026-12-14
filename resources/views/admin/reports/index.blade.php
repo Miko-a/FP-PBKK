@@ -14,13 +14,13 @@
 </div>
 
 <div class="row g-4">
-    <div class="col-lg-7">
+    <div class="col-md-7">
         <div class="card h-100"><div class="card-body">
             <h2 class="h6 fw-bold">Transaksi per hari</h2>
             @include('partials.chart', ['id' => 'platformChart', 'series' => $report['daily']])
         </div></div>
     </div>
-    <div class="col-lg-5">
+    <div class="col-md-5">
         <div class="card h-100"><div class="card-body">
             <h2 class="h6 fw-bold">Restoran dengan penjualan tertinggi</h2>
             <div class="table-responsive"><table class="table table-sm mb-0 report-table">

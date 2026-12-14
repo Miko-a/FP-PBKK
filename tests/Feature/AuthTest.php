@@ -58,7 +58,7 @@ class AuthTest extends TestCase
         $this->get(route('restaurants.show', $seller->restaurant))->assertOk();
     }
 
-    public function test_kotak_akun_demo_tidak_tampil_di_luar_lokal(): void
+    public function test_halaman_login_tidak_menampilkan_akun_demo(): void
     {
         $this->get('/login')->assertOk()->assertDontSee('Akun demo');
     }

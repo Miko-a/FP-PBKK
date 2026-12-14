@@ -16,7 +16,7 @@
     </div></div>
 @else
 <div class="row g-4">
-    <div class="col-lg-8">
+    <div class="col-md-7 col-lg-8">
         @foreach ($groups as $group)
             <section class="card mb-3" aria-label="{{ $group->restaurant->name }}">
                 <div class="card-header d-flex justify-content-between align-items-center py-3">
@@ -62,7 +62,7 @@
             </section>
         @endforeach
     </div>
-    <aside class="col-lg-4">
+    <aside class="col-md-5 col-lg-4">
         <div class="card sticky-summary">
             <div class="card-body p-4">
                 <h2 class="h4 mb-3">Ringkasan</h2>

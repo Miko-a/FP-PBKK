@@ -26,8 +26,5 @@
                 <hr>
                 <p class="small text-center mb-1">Belum punya akun? <a href="{{ route('register') }}">Daftar sebagai pembeli</a></p>
                 <p class="small text-center mb-0">Punya restoran? <a href="{{ route('register.seller') }}">Daftar sebagai penjual</a></p>
-                            @if (app()->environment('local'))
-                    @include('auth._demo-accounts')
-                @endif
-</x-auth-shell>
+            </x-auth-shell>
 @endsection

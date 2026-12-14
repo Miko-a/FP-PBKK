@@ -4,7 +4,7 @@
 @section('content')
 @php($status = $transaction->payment_status->value)
 <div class="row justify-content-center">
-    <div class="col-lg-7">
+    <div class="col-lg-8 col-xxl-6">
         @include('partials.checkout-steps', ['current' => $status === 'paid' ? 4 : 3])
 
         <div class="card mb-4">

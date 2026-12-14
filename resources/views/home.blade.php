@@ -5,7 +5,7 @@
 {{-- ===== Hero ===== --}}
 <section class="hero mb-5" id="cari" aria-labelledby="heroTitle">
     <div class="row align-items-center g-4">
-        <div class="col-lg-6">
+        <div class="col-md-6">
             <div class="eyebrow">Food ordering</div>
             <h1 class="hero-title" id="heroTitle">Makanan Enak, Sekali Bayar dari Banyak Restoran</h1>
             <p class="hero-lead mb-4">Pilih nasi di satu stan dan minuman di stan lain tanpa antre dua kali. Dine-in atau takeaway, statusnya langsung muncul di HP-mu.</p>
@@ -22,7 +22,7 @@
                 <span><x-icon name="shield" /> Bayar aman</span>
             </div>
         </div>
-        <div class="col-lg-6">
+        <div class="col-md-6">
             @include('partials.hero-art')
         </div>
     </div>
@@ -53,9 +53,9 @@
         @if ($menus->isEmpty())
             <p class="text-muted">Tidak ada menu yang cocok. Coba kata lain atau kategori lain.</p>
         @else
-            <div class="row g-3">
+            <div class="row g-3 wide-grid">
                 @foreach ($menus as $menu)
-                    <div class="col-12 col-md-6 col-xl-4">
+                    <div class="col-12 col-sm-6 col-lg-4">
                         <a href="{{ route('restaurants.show', $menu->restaurant) }}#menu-{{ $menu->id }}" class="card resto-card">
                             <div class="card-body d-flex gap-3 align-items-center">
                                 <x-thumb :src="$menu->photoUrl()" :name="$menu->name" :icon="$menu->category->iconKey()" />
@@ -87,9 +87,9 @@
             <p class="mb-0">Belum ada restoran yang cocok.</p>
         </div></div>
     @else
-        <div class="row g-3 g-lg-4">
+        <div class="row g-3 g-lg-4 wide-grid">
             @foreach ($restaurants as $restaurant)
-                <div class="col-12 col-sm-6 col-lg-3">@include('partials.restaurant-card')</div>
+                <div class="col-12 col-sm-6 col-md-4 col-xl-3">@include('partials.restaurant-card')</div>
             @endforeach
         </div>
         <div class="mt-4">{{ $restaurants->fragment('restoran')->links() }}</div>

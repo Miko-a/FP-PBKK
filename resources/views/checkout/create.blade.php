@@ -11,7 +11,7 @@
 <form method="POST" action="{{ route('checkout.store') }}" novalidate>
     @csrf
     <div class="row g-4">
-        <div class="col-lg-8">
+        <div class="col-md-7 col-lg-8">
             <p class="text-muted">Pilih dine-in atau takeaway untuk setiap restoran.</p>
             @foreach ($groups as $restaurantId => $group)
                 @php($type = old("orders.$restaurantId.order_type", 'dine_in'))
@@ -56,7 +56,7 @@
                 </fieldset>
             @endforeach
         </div>
-        <aside class="col-lg-4">
+        <aside class="col-md-5 col-lg-4">
             <div class="card sticky-summary">
                 <div class="card-body p-4">
                     <h2 class="h4 mb-3">Total bayar</h2>
