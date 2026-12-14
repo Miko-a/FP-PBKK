@@ -25,7 +25,7 @@ class RestaurantReviewed extends Notification
             'message' => $approved
                 ? "{$this->restaurant->name} sudah tampil di katalog. Jangan lupa buka toko!"
                 : "Alasan: {$this->restaurant->rejection_reason}. Perbaiki data lalu ajukan ulang.",
-            'url' => route('seller.restaurant.edit', absolute: false),
+            'url' => route('seller.restaurant.edit'),
             'icon' => $approved ? 'patch-check' : 'exclamation-triangle',
         ];
     }
