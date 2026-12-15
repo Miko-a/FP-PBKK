@@ -72,8 +72,17 @@ class MidtransService
             ],
         ];
 
+        $client = $this->client();
+
+        // Alamat situs bisa berubah (mis. Cloudflare Quick Tunnel), jadi minta Midtrans mengirim
+        // webhook ke alamat yang sedang dipakai. Hanya untuk https: localhost tak bisa dijangkau Midtrans.
+        $notificationUrl = route('midtrans.notification');
+        if (Str::startsWith($notificationUrl, 'https://')) {
+            $client = $client->withHeaders(['X-Override-Notification' => $notificationUrl]);
+        }
+
         try {
-            $token = $this->client()->post($this->appBaseUrl().'/snap/v1/transactions', $payload)->throw()->json('token');
+            $token = $client->post($this->appBaseUrl().'/snap/v1/transactions', $payload)->throw()->json('token');
         } catch (RequestException $e) {
             throw new RuntimeException('Midtrans menolak permintaan: '.$e->response->json('error_messages.0', $e->getMessage()), previous: $e);
         } catch (ConnectionException $e) {

@@ -35,7 +35,7 @@ class OrderStatusUpdated extends Notification
         return [
             'title' => "{$o->number()}: {$o->status->label()}",
             'message' => $message,
-            'url' => route('orders.show', $o),
+            'url' => route('orders.show', $o, absolute: false),
             'icon' => $o->status === OrderStatus::Dibatalkan ? 'x-circle' : 'bell',
         ];
     }

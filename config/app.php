@@ -16,6 +16,12 @@ return [
     'name' => env('APP_NAME', 'Laravel'),
 
     /*
+    | Token untuk endpoint POST /_deploy/setup (migrate + seed setelah deploy di Wasmer Edge).
+    | Kosong = endpoint dimatikan (404). Lihat bootstrap/app.php.
+    */
+    'setup_token' => env('SETUP_TOKEN'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
