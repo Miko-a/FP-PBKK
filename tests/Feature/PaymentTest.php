@@ -109,6 +109,24 @@ class PaymentTest extends TestCase
         $this->assertSame('gopay', $trx->fresh()->payment_method);
     }
 
+    public function test_cek_status_latar_belakang_json_tidak_reload_saat_qris_masih_pending(): void
+    {
+        $buyer = $this->buyer();
+        $trx = $this->orderFor($buyer, $this->restaurantWithMenus(1), OrderStatus::MenungguPembayaran, PaymentStatus::Pending)->transaction;
+        Http::fake(["api.sandbox.midtrans.com/v2/{$trx->code}/status" => Http::sequence()
+            ->push(['status_code' => '201', 'transaction_status' => 'pending', 'payment_type' => 'qris'])
+            ->push(['status_code' => '200', 'transaction_status' => 'settlement', 'payment_type' => 'qris', 'fraud_status' => 'accept'])]);
+
+        // QR masih tampil, belum dibayar: status tetap pending, tidak final.
+        $this->actingAs($buyer)->postJson(route('transactions.check', $trx))
+            ->assertOk()->assertJson(['payment_status' => 'pending', 'final' => false]);
+
+        // Setelah QRIS dibayar di simulator: final, halaman boleh dimuat ulang.
+        $this->actingAs($buyer)->postJson(route('transactions.check', $trx))
+            ->assertOk()->assertJson(['payment_status' => 'paid', 'final' => true]);
+        $this->assertSame('qris', $trx->fresh()->payment_method);
+    }
+
     public function test_tanpa_kunci_midtrans_halaman_pembayaran_menampilkan_petunjuk(): void
     {
         config(['services.midtrans.server_key' => null]);

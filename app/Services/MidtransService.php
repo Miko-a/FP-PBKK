@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Transaction;
+use Composer\CaBundle\CaBundle;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -73,7 +75,9 @@ class MidtransService
         try {
             $token = $this->client()->post($this->appBaseUrl().'/snap/v1/transactions', $payload)->throw()->json('token');
         } catch (RequestException $e) {
-            throw new RuntimeException('Gagal menghubungi Midtrans: '.$e->response->json('error_messages.0', $e->getMessage()), previous: $e);
+            throw new RuntimeException('Midtrans menolak permintaan: '.$e->response->json('error_messages.0', $e->getMessage()), previous: $e);
+        } catch (ConnectionException $e) {
+            throw new RuntimeException('Tidak bisa terhubung ke Midtrans. Periksa koneksi internet lalu muat ulang halaman ini.', previous: $e);
         }
 
         return $token;
@@ -89,7 +93,11 @@ class MidtransService
             throw new RuntimeException('Kunci Midtrans belum diatur di file .env.');
         }
 
-        $response = $this->client()->get($this->apiBaseUrl().'/v2/'.urlencode($orderId).'/status');
+        try {
+            $response = $this->client()->get($this->apiBaseUrl().'/v2/'.urlencode($orderId).'/status');
+        } catch (ConnectionException $e) {
+            throw new RuntimeException('Tidak bisa terhubung ke Midtrans. Periksa koneksi internet.', previous: $e);
+        }
         $data = $response->json() ?? [];
 
         if ((string) ($data['status_code'] ?? '') === '404') {
@@ -120,7 +128,10 @@ class MidtransService
 
     private function client()
     {
+        // PHP di Windows sering tidak punya daftar CA (cURL error 60). CaBundle memakai CA sistem bila ada,
+        // dan jika tidak, memakai cacert.pem Mozilla bawaan paket composer/ca-bundle. Verifikasi SSL tetap aktif.
         return Http::withBasicAuth((string) config('services.midtrans.server_key'), '')
+            ->withOptions(['verify' => CaBundle::getSystemCaRootBundlePath()])
             ->acceptJson()
             ->asJson()
             ->timeout(15);

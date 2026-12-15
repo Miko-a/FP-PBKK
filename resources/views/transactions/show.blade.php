@@ -42,6 +42,7 @@
                         @csrf
                         <button class="btn btn-light w-100"><i class="bi bi-arrow-repeat" aria-hidden="true"></i> Cek status pembayaran</button>
                     </form>
+                    <div id="payHint" role="status" aria-live="polite"></div>
                     <p class="small text-muted mt-3 mb-0">Mode Sandbox: gunakan simulator Midtrans, tidak ada uang sungguhan yang berpindah.</p>
                 @endif
             </div>
@@ -69,29 +70,80 @@
 @push('scripts')
 @if ($transaction->isPending() && ! $snapError)
     <script src="{{ $midtrans->snapJsUrl() }}" data-client-key="{{ $midtrans->clientKey() }}"></script>
-    <script>
-        const checkForm = document.getElementById('checkForm');
-        document.getElementById('payButton').addEventListener('click', () => {
-            window.snap.pay(@json($transaction->snap_token), {
-                // Setelah bayar di simulator, langsung tarik status dari API Midtrans (cadangan bila webhook tidak sampai ke localhost).
-                onSuccess: () => checkForm.submit(),
-                onPending: () => checkForm.submit(),
-                onError: () => checkForm.submit(),
-            });
-        });
-    </script>
 @endif
+@if ($transaction->isPending())
 <script>
+(() => {
+    const checkForm = document.getElementById('checkForm');
+    const payButton = document.getElementById('payButton');
+    const hint = document.getElementById('payHint');
+    const csrf = document.querySelector('meta[name=csrf-token]').content;
+    let snapOpen = false, polling = null, checking = false;
+
+    const showHint = (text, tone = 'info') => {
+        if (!hint) return;
+        hint.className = `alert alert-${tone} small text-start mt-3 mb-0`;
+        hint.textContent = text;
+    };
+
+    // Tanya status ke server (yang meneruskan ke API status Midtrans) tanpa me-reload halaman.
+    async function checkSilently() {
+        if (checking) return;
+        checking = true;
+        try {
+            const res = await fetch(checkForm.action, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
+            const data = await res.json();
+            if (data.final) {
+                if (snapOpen && window.snap) window.snap.hide();
+                location.reload(); // tampilkan "Pesanan Dibuat!" / "Pembayaran Gagal"
+            }
+            return data;
+        } catch (e) {
+            return null;
+        } finally {
+            checking = false;
+        }
+    }
+
+    // Selama pembeli sudah membuka Snap (QRIS/VA menunggu dibayar), cek status tiap 5 detik.
+    const startPolling = () => { if (!polling) polling = setInterval(() => { if (!document.hidden) checkSilently(); }, 5000); };
+
+    payButton?.addEventListener('click', () => {
+        snapOpen = true;
+        startPolling();
+        window.snap.pay(@json($transaction->snap_token), {
+            onSuccess: () => { snapOpen = false; checkForm.submit(); },
+            // QRIS / VA: transaksi dibuat tapi belum dibayar. JANGAN reload, biarkan QR tetap tampil.
+            onPending: () => { showHint('Menunggu pembayaran. Scan QR / bayar sesuai instruksi; halaman ini akan diperbarui otomatis.'); },
+            onError: () => { snapOpen = false; showHint('Pembayaran gagal diproses Midtrans. Coba lagi atau pilih metode lain.', 'danger'); },
+            onClose: async () => {
+                snapOpen = false;
+                const data = await checkSilently();
+                if (data && !data.final) showHint('Pembayaran belum selesai. Tekan "Bayar sekarang" untuk membuka QR / instruksi lagi.', 'warning');
+            },
+        });
+    });
+
     const cd = document.getElementById('countdown');
     if (cd) {
         const deadline = new Date(cd.dataset.deadline).getTime();
         const tick = () => {
             const left = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
             cd.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
-            if (left === 0) { clearInterval(timer); setTimeout(() => location.reload(), 1500); }
+            if (left === 0) {
+                clearInterval(timer);
+                if (snapOpen && window.snap) window.snap.hide();
+                setTimeout(() => location.reload(), 1500);
+            }
         };
         const timer = setInterval(tick, 1000);
         tick();
     }
+})();
 </script>
+@endif
 @endpush

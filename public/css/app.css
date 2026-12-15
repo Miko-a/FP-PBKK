@@ -189,7 +189,10 @@ a, button, [role="button"], label[for] { cursor: pointer; }
 .thumb-xl .ph-icon { width: 70px; height: 70px; }
 
 /* ---------- Kartu restoran ---------- */
-.resto-card { display: block; overflow: hidden; color: var(--py-ink); text-decoration: none; height: 100%; transition: transform .2s, box-shadow .2s; }
+.resto-card { display: block; overflow: hidden; color: var(--py-ink); text-decoration: none; transition: transform .2s, box-shadow .2s; }
+/* Tinggi seragam HANYA di grid kartu (.wide-grid). Di daftar (dashboard, pembayaran, riwayat)
+   kartu harus setinggi isinya: height:100% di kolom flex yang meregang membuat kartu menimpa footer. */
+.wide-grid .resto-card { height: 100%; }
 .resto-card:hover { transform: translateY(-4px); box-shadow: var(--py-shadow); color: var(--py-ink); }
 .resto-card .media { position: relative; }
 .resto-card .status-chip { position: absolute; top: .75rem; left: .75rem; }
@@ -286,7 +289,7 @@ a, button, [role="button"], label[for] { cursor: pointer; }
 .rating-input input:focus-visible + label { outline: 3px solid rgba(235, 163, 58, .6); border-radius: 6px; }
 
 /* ---------- Footer ---------- */
-.site-footer { background: var(--py-footer); color: #d9c8b4; border-radius: 28px 28px 0 0; margin-top: 3rem; }
+.site-footer { position: relative; z-index: 2; background: var(--py-footer); color: #d9c8b4; border-radius: 28px 28px 0 0; margin-top: 3rem; }
 .site-footer a { color: #d9c8b4; text-decoration: none; }
 .site-footer a:hover { color: var(--py-amber); }
 .site-footer h3 { font-family: inherit; font-size: .9rem; font-weight: 600; color: #fff; margin-bottom: .9rem; }

@@ -6,6 +6,7 @@ use App\Models\Transaction;
 use App\Services\MidtransService;
 use App\Services\PaymentService;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use RuntimeException;
 
@@ -39,22 +40,38 @@ class TransactionController extends Controller
         ]);
     }
 
-    public function checkStatus(Transaction $transaction, MidtransService $midtrans, PaymentService $payments)
+    /**
+     * Tombol "Cek status pembayaran" (redirect) dan pengecekan latar belakang dari popup Snap (JSON).
+     */
+    public function checkStatus(Request $request, Transaction $transaction, MidtransService $midtrans, PaymentService $payments)
     {
         Gate::authorize('view', $transaction);
+        $json = $request->expectsJson();
 
         try {
-            $status = $midtrans->fetchStatus($transaction->code);
+            $status = $transaction->isPending() ? $midtrans->fetchStatus($transaction->code) : null;
         } catch (RuntimeException|RequestException $e) {
-            return back()->with('error', 'Gagal mengecek status: '.$e->getMessage());
+            return $json
+                ? response()->json(['payment_status' => $transaction->payment_status->value, 'error' => $e->getMessage()], 502)
+                : back()->with('error', 'Gagal mengecek status: '.$e->getMessage());
         }
 
-        if ($status === null) {
+        if ($status !== null) {
+            $payments->applyMidtransStatus($transaction, $status);
+            $transaction->refresh();
+        }
+
+        if ($json) {
+            return response()->json([
+                'payment_status' => $transaction->payment_status->value,
+                'label' => $transaction->payment_status->label(),
+                'final' => ! $transaction->isPending(),
+            ]);
+        }
+
+        if ($status === null && $transaction->isPending()) {
             return back()->with('info', 'Belum ada pembayaran untuk transaksi ini. Silakan pilih metode pembayaran.');
         }
-
-        $payments->applyMidtransStatus($transaction, $status);
-        $transaction->refresh();
 
         return back()->with('info', 'Status pembayaran: '.$transaction->payment_status->label().'.');
     }
